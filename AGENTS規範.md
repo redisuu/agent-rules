@@ -27,6 +27,7 @@
 * 派工給 agy、自己重跑驗收指令、派 Subagent 驗收、決定退回重修或停止。
 * 把錯誤寫進 `ERROR-LEARN.md` 候選規則、收尾 commit、用白話跟使用者回報。
 * **嚴禁**親自讀大量原始碼、跳下去跟報錯反覆除錯，保持主對話精簡。
+* **只做監工**：寫程式、讀大量檔案、分析錯誤、上網蒐集知識庫資料、每輪驗收，全部派給 agy。
 
 ### 3. 主力工程師：Antigravity / `agy`
 * Claude Code 用 `agy -p` 指令派工，agy 把回報寫進 `.sk-goal/agy回報.md`（細節見 `sk-goal`）。
@@ -36,7 +37,8 @@
 * 回報 200 字內：修改的檔案、測試結果、資安掃描狀態。
 * 不 commit、不 push、不讀 `.env`。
 
-### 4. 品管：Claude Code 的 Subagent（獨立驗收）
+### 4. 品管：每輪用全新 agy，最後終審用 Claude Subagent
+* 每一輪驗收由**另開的全新 agy** 擔任（省 Claude 額度）；只有宣布達標前，派一次 Claude Subagent 終審。
 * 全新隔離上下文，只看 `git diff` 對照 `Spec.md`；**只看不改**。
 * 重點：邏輯漏洞、邊界條件、副作用、資安（無寫死金鑰、無 SQLi/XSS/Command Injection、無漏掉權限檢查）。
 * 只能用這個格式回：
@@ -49,6 +51,7 @@
 ### 5. 測試機：Google Colab（用 `colab` 指令）
 * 要跑模型、要 GPU、或 Mac 跑不動的測試，由 Claude Code 或 agy 用 Colab CLI 送上去跑，只拿回最後 30 行結果。
 * 用 CLI 不用 MCP，比較省額度；一次性測試用 `colab run`，跑完自動關機。
+* **用完一定關機**：每輪結束、停止、出錯都檢查 `colab sessions`，整個目標結束確認 `Active assignments: 0`。
 * GPU 預設 L4；每次開機前用 `colab usage` 查餘額，低於 20 運算單元就先問使用者要不要換 T4 或 CPU。
 
 ### 驗收後處置
