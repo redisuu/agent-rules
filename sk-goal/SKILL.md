@@ -32,10 +32,14 @@ description: 給一個目標，由 Claude Code 當總指揮，派 Antigravity（
 - 用 Antigravity CLI 的一次性模式（`agy -p`）在專案資料夾派工：
   ```bash
   mkdir -p .sk-goal
-  agy -p "<派工提示詞>" --mode accept-edits < /dev/null > .sk-goal/agy.log 2>&1
-  tail -30 .sk-goal/agy.log
+  agy usage                      # 先看 Gemini 額度剩幾 %，低於 10% 先停下來問使用者
+  agy -p "<派工提示詞>" --mode accept-edits --output-format json --print-timeout 60m \
+      < /dev/null > .sk-goal/agy.json 2>.sk-goal/agy.err
+  tail -30 .sk-goal/agy.err
   cat .sk-goal/agy回報.md
   ```
+  - **agy 沒做到也會回 `SUCCESS`**（2026-12-08 實測）：不能只看 `status`，要同時看 JSON 裡的 `denied_actions`，
+    並用 `git diff --stat` 確認檔案真的有改。
   - `agy -p` 被程式呼叫時，畫面輸出有時會是空的。所以**一律要 agy 把回報寫進 `.sk-goal/agy回報.md`**，以檔案為準。
   - 不用 `--dangerously-skip-permissions`。
   - 第一次使用先跑 `agy --help` 對照旗標；跟這裡寫的不一樣就修正這段，並記進 ERROR-LEARN。
@@ -57,7 +61,9 @@ description: 給一個目標，由 Claude Code 當總指揮，派 Antigravity（
 - 要跑模型、要 GPU、或 Mac 跑太慢的測試 → 用 **Colab CLI**（見下方「Colab 測試」）。
 
 **第 3 步　派獨立驗收員（預設用 agy，省 Claude 額度）**
-- 平常每一輪：另開一個**全新的 agy**（`agy -p`，不接續施工那次的對話）當驗收員，只給它 `git diff` 和 Spec 路徑，叫它只看不改，把結果寫進 `.sk-goal/驗收.md`。
+- 平常每一輪：另開一個**全新的 agy** 當驗收員，用唯讀模式 `--mode plan`（實測改不了檔案），只給它 `git diff` 和 Spec 路徑：
+  `agy -p "<驗收提示詞>" --mode plan --output-format json --print-timeout 20m < /dev/null > .sk-goal/驗收.json`
+  驗收結果從 JSON 的 `response` 讀。
 - 只有**最後一輪要宣布達標前**，才派一次 Claude 的 Subagent 做終審（不同模型再看一次，抓 agy 自己看不出來的盲點）。
 - 驗收員只能回這個格式：
   ```
