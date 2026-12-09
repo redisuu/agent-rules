@@ -108,14 +108,18 @@ description: 給一個目標，由 Claude Code 當總指揮，派 Antigravity（
 
 ## Colab 測試（用 Colab CLI，不用 MCP）
 Google 官方的 Colab CLI（指令叫 `colab`）讓你在終端機直接借 Colab 的機器跑程式。
-- 一次性測試（最常用，跑完自動釋放機器，不浪費 Colab 額度）：
+- **GPU 預設用 L4**（使用者指定）。
+- **每次開機前先查餘額**：`colab usage`（會印出運算單元餘額和每小時消耗）。
+  - 餘額 **≥ 20 運算單元** → 直接用 L4。
+  - 餘額 **< 20** → 停下來問使用者：「Colab 剩 N 個運算單元，要繼續用 L4、改 T4，還是改 CPU？」等他回答才開機。
+- 一次性測試（最常用，跑完自動釋放機器，不浪費運算單元）：
   ```bash
-  colab run tests/run_eval.py > .sk-goal/colab.log 2>&1; tail -30 .sk-goal/colab.log
-  colab run --gpu T4 tests/run_eval.py > .sk-goal/colab.log 2>&1   # 真的需要 GPU 才加
+  colab usage
+  colab run --gpu L4 tests/run_eval.py > .sk-goal/colab.log 2>&1; tail -30 .sk-goal/colab.log
   ```
-- 要分好幾步、保留變數時：`colab new -s 名稱` 開機 → `colab exec -s 名稱 -f 檔案.py` 執行 → 做完一定 `colab stop` 關機。
+- 要分好幾步、保留變數時：`colab new -s 名稱 --gpu L4` 開機 → `colab exec -s 名稱 -f 檔案.py` 執行 → 做完一定 `colab stop -s 名稱` 關機（閒置的機器也會一直扣運算單元）。
+- `colab exec` 預設 30 秒就逾時，跑模型要加 `--timeout`（秒數照預估時間給）。
 - 規則：
-  - 預設用 CPU；只有模型推論或訓練才開 GPU，能用 T4 就不用更貴的。
   - 輸出一律導進 `.sk-goal/colab.log`，只看最後 30 行。
   - 不上傳 `.env` 或任何含金鑰的檔案；測試需要的金鑰，請使用者自己設定。
   - 停下來或失敗時，確認沒有忘記關掉的機器（`colab sessions`）。

@@ -35,4 +35,10 @@ mkdir -p ~/.claude/skills && ln -s ~/多工合作agent/給agent學習/sk-goal ~/
 ## 第一次設定（Mac 終端機，各做一次）
 
 1. Antigravity CLI 登入：打 `agy`，照畫面登入後用 `/quit` 離開。之後 Claude Code 才能用 `agy -p` 派工。
-2. 安裝 Colab CLI：`uv tool install google-colab-cli`（沒有 uv 就用 `pip install google-colab-cli`），再照 `colab --help` 的 auth 指令登入一次。
+2. 安裝 Colab CLI：
+   ```
+   brew install uv
+   uv tool install google-colab-cli
+   uv tool update-shell
+   ```
+   關掉終端機重開，打 `colab usage`，第一次會跳出登入網址，照著登入一次。
